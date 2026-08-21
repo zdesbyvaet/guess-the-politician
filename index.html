@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -54,8 +53,19 @@ a{color:var(--green)}
 /* ---------- вопрос ---------- */
 .qgrid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:44px;align-items:center;padding:6px 0 14px}
 .stage{position:relative;width:min(100%,400px);aspect-ratio:1/1;margin:0 auto}
-.ytBox{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:0}
-.cover{position:absolute;inset:0;background:var(--creme);z-index:1}
+.timer{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.timerNum{font-family:var(--display);font-weight:800;font-size:26px;letter-spacing:-.02em;min-width:2.5em}
+.timerBar{flex:1;height:8px;border-radius:4px;background:rgba(21,56,37,.15);overflow:hidden;max-width:200px}
+.timerFill{display:block;height:100%;width:100%;background:var(--green);transition:width 1s linear}
+.timer.low .timerNum{color:var(--coral)}
+.timer.low .timerFill{background:var(--coral)}
+.timerBtn{font-family:var(--display);font-weight:700;font-size:13px;text-transform:lowercase;
+  border:2px solid var(--green);border-radius:999px;padding:6px 16px}
+.nameList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:26px;max-width:580px}
+.nameList label{display:block;font-size:13px;opacity:.6;margin-bottom:6px}
+.nameList input{width:100%;font-family:var(--body);font-size:19px;color:var(--green);
+  background:transparent;border:2px solid var(--green);border-radius:14px;padding:12px 16px}
+.nameList input:focus{outline:none;border-color:var(--coral)}
 .figure{position:absolute;left:4%;top:0;width:92%;height:74%;overflow:hidden;z-index:2;
   transition:left .5s ease,top .5s ease,width .5s ease,height .5s ease,clip-path .5s ease}
 .figure img{position:absolute;display:block;transition:width .5s ease,left .5s ease,top .5s ease}
@@ -160,6 +170,7 @@ a{color:var(--green)}
 .tuner textarea{width:100%;height:56px;margin-top:12px;font-family:ui-monospace,monospace;font-size:11px;
   border:2px solid var(--green);border-radius:10px;padding:8px;background:transparent;color:var(--green);resize:none}
 
+@media (max-width:700px){.nameList{grid-template-columns:1fr}}
 @media (max-width:900px){
   .qgrid,.done{grid-template-columns:1fr;gap:26px}
   .wrap{padding:18px 16px 26px} .stage{width:min(100%,300px)}
@@ -184,7 +195,7 @@ a{color:var(--green)}
           <b>как играть</b>
           <p>На слайде появится фото, аудио или цитата. А также четыре варианта ответов. Обсудите в команде и напишите свой вариант ответа. Если вы угадали верно, вы получаете балл.</p>
         </div>
-        <button class="next" onclick="startGame()">начать</button>
+        <button class="next" onclick="askTeams()">начать</button>
         <div class="bgCred">Давид Бен-Гурион · фотограф ГПБ Израиля · Национальная фотоколлекция, D683-095 · общественное достояние</div>
       </div>
     </div>
@@ -192,6 +203,17 @@ a{color:var(--green)}
       <img id="bgImg" alt="Давид Бен-Гурион">
       <span class="eye" style="left:50.7%;top:23.1%">👁️</span>
       <span class="eye" style="left:64.3%;top:24.7%">👁️</span>
+    </div>
+  </section>
+
+  <section class="screen" id="scrTeams">
+    <div class="intro">
+      <div class="introText">
+        <h1 class="lockup">Команды</h1>
+        <div class="lede">Впишите названия. Поменять их можно и потом, по ходу игры.</div>
+        <div class="nameList" id="nameList"></div>
+        <button class="next" onclick="saveTeams()">начать игру</button>
+      </div>
     </div>
   </section>
 
@@ -205,6 +227,11 @@ a{color:var(--green)}
       <div>
         <button class="backBtn" id="backBtn" onclick="prevQ()">← предыдущий вопрос</button>
         <div class="trainTag" id="trainTag">тренировочный вопрос</div>
+        <div class="timer" id="timer">
+          <span class="timerNum" id="timerNum">1:00</span>
+          <span class="timerBar"><span class="timerFill" id="timerFill"></span></span>
+          <button class="timerBtn" id="timerBtn">пауза</button>
+        </div>
         <h2 class="qhead" id="qhead">кто это?</h2>
 
         <div class="puzzleBox" id="puzzleBox">
@@ -231,7 +258,7 @@ a{color:var(--green)}
         <h2 class="lockup">Ура!</h2>
         <p>Теперь вы точно узнаете этих политиков в лицо, хоть на улице, хоть в кафе.</p>
         <div>
-          <button class="next" onclick="startGame()">сыграть заново</button>
+          <button class="next" onclick="askTeams()">сыграть заново</button>
           <button class="next ghost" onclick="showCredits()" style="margin-left:8px">авторы фото</button>
         </div>
       </div>
@@ -291,19 +318,19 @@ const PEOPLE = [
     role:'один из основателей государства Израиль и первый премьер-министр Израиля',
     crop:{cx:50,cy:30,w:30}, color:'var(--olive)', shape:0,
     credit:'фотограф ГПБ Израиля · Национальная фотоколлекция, D683-095 · общественное достояние',
-    audio:{ file:'audio:bengurion.m4a', start:0, end:9 } },
+    audio:{ file:'audio/bengurion.m4a', start:0, end:9 } },
 
   { id:'golda', name:'Голда Меир', puzzle:'voice',
     role:'премьер-министр Израиля с 1969 по 1974 годы',
     crop:{cx:58,cy:64,w:46}, color:'var(--sky)', shape:1,
     credit:'Willem van de Poll · CC BY-SA 3.0',
-    audio:{ file:'audio:golda.m4a',  start:65, end:77 } },
+    audio:{ file:'audio/golda.m4a', start:65, end:77 } },
 
   { id:'bibi', name:'Биньямин Нетаньяху', puzzle:'voice',
     role:'лидер партии «Ликуд», нынешний премьер-министр Израиля',
     crop:{cx:63.5,cy:27,w:17}, color:'var(--coral)', shape:2,
     credit:'Avi Ohayon · Государственное пресс-бюро Израиля · CC BY-SA 3.0',
-    audio:{ file:'audio:bibi.m4a', start:142, end:152 } },
+    audio:{ file:'audio/bibi.m4a', start:142, end:152 } },
 
   { id:'sofer', name:'Офир Софер', puzzle:'quote',
     role:'министр алии и интеграции, депутат Кнессета нынешнего созыва от партии «Религиозный сионизм»',
@@ -332,7 +359,8 @@ const PEOPLE = [
 
   { id:'gotliv', name:'Тали Готлиб', puzzle:'photo',
     role:'представительница партии «Ликуд», депутат Кнессета',
-    crop:{cx:52,cy:32,w:30}, color:'var(--coral)', shape:0,
+    options:['Мири Регев','Тали Готлиб','Шарен Хаскель','Наама Лазими'],
+    crop:{cx:52,cy:45,w:22}, color:'var(--coral)', shape:0,
     credit:'Ronen Horesh · Архив Кнессета · CC BY-SA 4.0' },
 
   { id:'liberman', name:'Авигдор Либерман', puzzle:'photo',
@@ -342,6 +370,7 @@ const PEOPLE = [
 
   { id:'regev', name:'Мири Регев', puzzle:'photo',
     role:'министр транспорта, депутат от партии «Ликуд»',
+    options:['Мири Регев','Тали Готлиб','Мерав Михаэли','Офра Хаза'],
     crop:{cx:51,cy:35,w:70}, color:'var(--olive)', shape:2,
     credit:'בן חדד · Ben Haddad · CC BY-SA 4.0' },
 
@@ -349,13 +378,13 @@ const PEOPLE = [
     role:'депутат Кнессета, министр национальной безопасности, лидер партии «Оцма Йеудит»',
     crop:{cx:50,cy:42,w:34}, color:'var(--coral)', shape:3,
     credit:'Алон Нуриэль · CC BY-SA 3.0',
-    audio:{ file:'audio:bengvir.m4a', start:0, end:10 } },
+    audio:{ file:'audio/bengvir.m4a', start:0, end:10 } },
 
   { id:'beliak', name:'Владимир Беляк', puzzle:'voice',
     role:'депутат Кнессета, в нынешнем созыве от партии «Еш Атид»',
     crop:{cx:56,cy:27,w:15}, color:'var(--sky)', shape:4,
     credit:'Mneymarck · CC BY-SA 4.0',
-    audio:{ file:'audio:beliak.m4a',  start:11, end:22 } },
+    audio:{ file:'audio/beliak.m4a', start:11, end:22 } },
 
   { id:'levin', name:'Ярив Левин', puzzle:'quote',
     role:'министр юстиции, депутат от партии «Ликуд», один из инициаторов судебной реформы 2023 года',
@@ -435,10 +464,6 @@ function buildFigure(p,host,full){
     sv.innerHTML=glyph(p.puzzle); fig.appendChild(sv); curImg=null;
   }
 
-  var cover=document.createElement('div');
-  cover.className='cover';
-  host.appendChild(cover);
-
   var lm=document.createElementNS('http://www.w3.org/2000/svg','svg');
   lm.setAttribute('class','limbs'); lm.setAttribute('viewBox','0 0 100 100');
   lm.innerHTML='<path d="'+LIMBS[p.shape%LIMBS.length]+'" fill="none" stroke="var(--green)" stroke-width="2.2" stroke-linecap="round"/>';
@@ -471,8 +496,13 @@ function startGame(){
   var rest =shuffle(PEOPLE.filter(function(p){return !p.training}));
   order=train.concat(rest);                     // тренировочный всегда первым
   state=order.map(function(p){
-    var others=shuffle(PEOPLE.filter(function(x){return x.id!==p.id})).slice(0,3);
-    return {answer:p.id, shown:false, opts:shuffle([p].concat(others)).map(function(o){return o.id})};
+    var opts;
+    if(p.options) opts=shuffle(p.options);
+    else {
+      var others=shuffle(PEOPLE.filter(function(x){return x.id!==p.id})).slice(0,3);
+      opts=shuffle([p].concat(others)).map(function(o){return o.name});
+    }
+    return {answer:p.name, shown:false, opts:opts};
   });
   idx=0; show('scrQ'); renderTeams(); renderQ();
 }
@@ -492,17 +522,18 @@ function renderQ(){
   paintPuzzle(p);
 
   var box=$('#opts'); box.innerHTML='';
-  st.opts.forEach(function(oid,i){
-    var o=PEOPLE.filter(function(x){return x.id===oid})[0];
+  st.opts.forEach(function(nm,i){
     var d=document.createElement('div');
-    d.className='opt'+(st.shown&&oid===st.answer?' right':'');
-    d.innerHTML='<span class="ltr">'+LETTERS[i]+'</span><span>'+o.name+'</span>';
+    d.className='opt'+(st.shown&&nm===st.answer?' right':'');
+    d.innerHTML='<span class="ltr">'+LETTERS[i]+'</span><span>'+nm+'</span>';
     box.appendChild(d);
   });
 
   if(st.shown) paintReveal(p);
   else { $('#askBlock').style.display=''; $('#reveal').classList.remove('on') }
   renderTeams();
+  if(st.shown){ stopTimer(); $('#timer').style.display='none' }
+  else { $('#timer').style.display=''; startTimer() }
   if($('#tuner').classList.contains('on')) syncTuner();
 }
 
@@ -514,13 +545,12 @@ function paintPuzzle(p){
     out.innerHTML='<div class="quote"><span class="mark">«</span>'+p.quote.text+'<span class="mark">»</span></div>'+
       (p.quote.he?'<div class="quoteHe" dir="rtl" lang="he">'+p.quote.he+'</div>':'')+
       '<div class="hintNote">'+p.quote.note+'</div>';
-    } else if(p.puzzle==='voice'){
-  out.innerHTML='<button class="playBtn" id="playBtn">▶ послушать голос</button>'+
-    '<div id="playNote"></div>'+
-    '<div class="silence" id="silence">Браузер не дал запустить звук. '+
-    'Нажмите кнопку ещё раз.</div>';
-  $('#playBtn').onclick=function(){ playAudio(p) };
-} else out.innerHTML='';
+  } else if(p.puzzle==='voice'){
+    out.innerHTML='<button class="playBtn" id="playBtn">▶ послушать голос</button>'+
+      '<div id="playNote"></div>'+
+      '<div class="silence" id="silence">Браузер не дал запустить звук. Нажмите кнопку ещё раз.</div>';
+    $('#playBtn').onclick=function(){ playAudio(p) };
+  } else out.innerHTML='';
 }
 
 function paintReveal(p){
@@ -532,7 +562,7 @@ function paintReveal(p){
 
 function revealNow(){
   var st=state[idx]; if(st.shown) return;
-  st.shown=true; stopAudio();
+  st.shown=true; stopAudio(); stopTimer();
   var p=order[idx];
   buildFigure(p,$('#stage'),true);
   $('#caption').textContent=p.credit;
@@ -573,15 +603,14 @@ function renderTeams(){
 }
 
 /* ---------- звук ----------
-   Плеер вставляется обычным iframe: скрипт youtube.com/iframe_api не нужен,
-   его часто блокируют. Кадр с роликом лежит в самом низу слоёв и полностью
-   закрыт кремовой заглушкой — браузер считает его видимым, зритель не видит. */
-   var sound=null;
+   Локальные файлы из папки audio рядом с index.html.
+   Перемотка ждёт loadedmetadata: пока браузер не знает длительность,
+   он молча игнорирует попытку перемотать. */
+var sound=null;
 
 function playAudio(p){
   stopAudio();
   var h=p.audio, from=h.start||0, to=h.end;
-
   sound=new Audio(h.file);
   sound.preload='auto';
 
@@ -596,18 +625,17 @@ function playAudio(p){
     var b=$('#playBtn'); if(b){ b.disabled=false; b.textContent='▶ ещё раз' }
   }
 
-  // перематываем только когда браузер узнал длительность файла
   sound.addEventListener('loadedmetadata', function(){
-    var end = Math.min(to, sound.duration || to);
-    try{ sound.currentTime = from }catch(e){}
+    var fin=Math.min(to, sound.duration||to);
+    try{ sound.currentTime=from }catch(e){}
     sound.play().then(function(){
       clearInterval(meterTimer);
-      meterTimer = setInterval(function(){
+      meterTimer=setInterval(function(){
         if(!sound) return;
-        var f = (sound.currentTime - from) / (end - from);
-        $('#meterFill').style.width = Math.max(0, Math.min(1, f)) * 100 + '%';
-        if(sound.currentTime >= end) done();
-      }, 50);
+        var f=(sound.currentTime-from)/(fin-from);
+        $('#meterFill').style.width=Math.max(0,Math.min(1,f))*100+'%';
+        if(sound.currentTime>=fin) done();
+      },50);
     }).catch(function(){
       $('#silence').classList.add('on');
       var b=$('#playBtn'); if(b) b.disabled=false;
@@ -627,9 +655,68 @@ function stopAudio(){
   var s=document.getElementById('silence'); if(s) s.classList.remove('on');
 }
 
+/* ---------- таймер раунда ---------- */
+var QSEC=60, tTimer=null, tLeft=QSEC, tRun=false;
+
+function ding(){                       // звук синтезируется, файл не нужен
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext, ac=new AC();
+    [880,1174.7].forEach(function(f,i){
+      var o=ac.createOscillator(), g=ac.createGain();
+      o.type='sine'; o.frequency.value=f;
+      o.connect(g); g.connect(ac.destination);
+      var t=ac.currentTime+i*0.16;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.4,t+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+1.1);
+      o.start(t); o.stop(t+1.15);
+    });
+  }catch(e){}
+}
+function paintTimer(){
+  $('#timerNum').textContent=Math.floor(tLeft/60)+':'+('0'+(tLeft%60)).slice(-2);
+  $('#timerFill').style.width=(100*tLeft/QSEC)+'%';
+  $('#timer').classList.toggle('low', tLeft<=10);
+  $('#timerBtn').textContent = tLeft===0 ? 'заново' : (tRun ? 'пауза' : 'продолжить');
+}
+function tick(){
+  tLeft--;
+  if(tLeft<=0){ tLeft=0; stopTimer(); paintTimer(); ding(); return }
+  paintTimer();
+}
+function stopTimer(){ clearInterval(tTimer); tTimer=null; tRun=false }
+function startTimer(){ stopTimer(); tLeft=QSEC; tRun=true; tTimer=setInterval(tick,1000); paintTimer() }
+function toggleTimer(){
+  if(tLeft===0){ startTimer(); return }
+  if(tRun) stopTimer(); else { tRun=true; tTimer=setInterval(tick,1000) }
+  paintTimer();
+}
+
+/* ---------- ввод названий команд ---------- */
+function askTeams(){
+  var box=$('#nameList'); box.innerHTML='';
+  teams.forEach(function(t,i){
+    var w=document.createElement('div');
+    w.innerHTML='<label>Команда '+(i+1)+'</label>';
+    var inp=document.createElement('input');
+    inp.value=t.name; inp.maxLength=24;
+    inp.onkeydown=function(e){ if(e.key==='Enter') saveTeams() };
+    w.appendChild(inp); box.appendChild(w);
+  });
+  show('scrTeams');
+}
+function saveTeams(){
+  var ins=$('#nameList').querySelectorAll('input');
+  teams.forEach(function(t,i){
+    t.name=(ins[i].value||'').trim() || ('Команда '+(i+1));
+    t.score=0;
+  });
+  startGame();
+}
+
 /* ---------- финал и титры ---------- */
 function finish(){
-  stopAudio();
+  stopAudio(); stopTimer();
   $('#eyebrow').textContent='угадай политика';
   var sorted=teams.slice().sort(function(a,b){return b.score-a.score});
   var best=sorted.length?sorted[0].score:0;
@@ -678,6 +765,7 @@ window.addEventListener('resize',function(){
   state[idx].shown ? placeFull(curImg,fig,$('#stage')) : placeCrop(curImg,fig,order[idx].crop);
 });
 
+$('#timerBtn').onclick=toggleTimer;
 $('#bgImg').src=BENGURION;
 renderTeams();
 </script>
