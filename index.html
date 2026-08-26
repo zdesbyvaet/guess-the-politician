@@ -265,7 +265,7 @@ a{color:var(--green)}
         <h2 class="lockup">Ура!</h2>
         <p>Теперь вы точно узнаете этих политиков в лицо, хоть на улице, хоть в кафе.</p>
         <div>
-          <button class="next" onclick="show('scrThanks')">дальше</button>
+          <button class="next" onclick="show('scrThanks')">дальше →</button>
           <button class="next ghost" onclick="askTeams()" style="margin-left:8px">сыграть заново</button>
         </div>
       </div>
@@ -304,7 +304,7 @@ a{color:var(--green)}
   </section>
 
   <div class="foot">
-    <div>прототип игры</div>
+    <div>листайте стрелками ← → или пробелом</div>
     <div>
       <button onclick="showCredits()">авторы фото</button> &nbsp;·&nbsp;
       <button onclick="toggleTuner()">настроить кадры</button>
@@ -822,6 +822,37 @@ window.addEventListener('resize',function(){
   if(!order.length||!curImg) return;
   var fig=$('#stage .figure'); if(!fig) return;
   state[idx].shown ? placeFull(curImg,fig,$('#stage')) : placeCrop(curImg,fig,order[idx].crop);
+});
+
+/* ---------- листание стрелками и кликалкой ---------- */
+function curScreen(){
+  var s=document.querySelector('.screen.on');
+  return s ? s.id : '';
+}
+function goNext(){
+  var s=curScreen();
+  if(s==='scrIntro')  return askTeams();
+  if(s==='scrTeams')  return saveTeams();
+  if(s==='scrCred')   return show('scrThanks');
+  if(s==='scrDone')   return show('scrThanks');
+  if(s==='scrQ'){
+    if(!state[idx].shown) return revealNow();
+    return nextQ();
+  }
+}
+function goBack(){
+  var s=curScreen();
+  if(s==='scrThanks') return show('scrDone');
+  if(s==='scrCred')   return show('scrThanks');
+  if(s==='scrDone'){ idx=order.length-1; show('scrQ'); renderQ(); return }
+  if(s==='scrQ' && idx>0) return prevQ();
+  if(s==='scrTeams')  return show('scrIntro');
+}
+document.addEventListener('keydown', function(e){
+  var tag=(e.target && e.target.tagName || '').toLowerCase();
+  if(tag==='input' || tag==='textarea') return;      // не мешаем вводу названий
+  if(e.key==='ArrowRight' || e.key==='PageDown' || e.key===' '){ e.preventDefault(); goNext() }
+  else if(e.key==='ArrowLeft' || e.key==='PageUp'){ e.preventDefault(); goBack() }
 });
 
 $('#timerBtn').onclick=toggleTimer;
