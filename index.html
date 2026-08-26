@@ -73,8 +73,8 @@ a{color:var(--green)}
 .limbs{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;
   transition:opacity .35s ease}
 .stage.revealed .limbs{opacity:0}
-.caption{font-size:14px;opacity:.7;text-align:center;min-height:1.3em;margin-top:12px}
-.decorSlot{display:flex;justify-content:center;margin-top:4px}
+.caption{font-size:14px;opacity:.7;text-align:center;min-height:0;margin-top:10px}
+.decorSlot{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:10px}
 
 .backBtn{font-family:var(--display);font-weight:700;font-size:14px;text-transform:lowercase;
   opacity:.6;margin-bottom:10px;display:none}
@@ -366,7 +366,7 @@ const PEOPLE = [
 
   { id:'smotrich', name:'Бецалель Смотрич', puzzle:'photo',
     role:'министр финансов, лидер партии «Религиозный сионизм»',
-    options:['Ицхак Рабин в молодости','Бецалель Смотрич','Бенни Ганц','Нафтали Беннет'],
+    options:['Цви Суккот','Бецалель Смотрич','Бенни Ганц','Нафтали Беннет'],
     crop:{cx:51,cy:32,w:24}, color:'var(--olive)', shape:0,
     credit:'Avi Ohayon · Государственное пресс-бюро Израиля · CC BY-SA 3.0' },
 
@@ -393,14 +393,14 @@ const PEOPLE = [
   { id:'regev', name:'Мири Регев', puzzle:'photo',
     role:'министр транспорта, депутат от партии «Ликуд»',
     options:['Мири Регев','Тали Готлиб','Мерав Михаэли','Офра Хаза'],
-    crop:{cx:51,cy:35,w:70}, color:'var(--olive)', shape:4,
+    crop:{cx:51,cy:35,w:70}, color:'var(--olive)', shape:2,
     credit:'בן חדד · Ben Haddad · CC BY-SA 4.0' },
 
   { id:'bengvir', name:'Итамар Бен-Гвир', puzzle:'photo',
     question:'кто держит знак машины?',
     role:'депутат Кнессета, министр национальной безопасности, лидер партии «Оцма Йеудит»',
     options:['Бецалель Смотрич','Итамар Бен-Гвир','Гилад Карив','Симха Ротман'],
-    crop:{cx:41,cy:67,w:14}, color:'var(--coral)', shape:5,
+    crop:{cx:41,cy:72,w:24}, color:'var(--coral)', shape:5,
     extra:'bengvir_portrait',
     credit:'кадр телеканала «Кан 11»',
     creditExtra:'портрет: Алон Нуриэль · CC BY-SA 3.0' },
@@ -440,10 +440,13 @@ function placeCrop(img,box,crop){
   img.style.top =(B/2-dispH*crop.cy/100)+'px';
 }
 function placeFull(img,fig,stage){
-  var S=(stage||fig.parentNode).clientWidth||400, r=img.naturalWidth/img.naturalHeight;
+  var host=stage||fig.parentNode, S=host.clientWidth||400;
+  var r=img.naturalWidth/img.naturalHeight;
   var w = r>=1 ? S : S*r, h = r>=1 ? S/r : S;
+  /* квадрат ужимаем под снимок, иначе под горизонтальным кадром зияет пустота */
+  host.style.aspectRatio='auto'; host.style.height=h+'px';
   fig.style.width=w+'px'; fig.style.height=h+'px';
-  fig.style.left=((S-w)/2)+'px'; fig.style.top=((S-h)/2)+'px';
+  fig.style.left=((S-w)/2)+'px'; fig.style.top='0px';
   fig.style.background='transparent';
   img.style.width=w+'px'; img.style.height='auto'; img.style.left='0px'; img.style.top='0px';
 }
@@ -460,6 +463,7 @@ function glyph(kind){
 function buildFigure(p,host,full){
   host.innerHTML='';
   host.classList.toggle('revealed',!!full);
+  if(!full){ host.style.aspectRatio=''; host.style.height='' }   // вернуть квадрат
   var fig=document.createElement('div');
   fig.className='figure';
   fig.style.clipPath = full ? 'inset(0 round 18px)' : SHAPES[p.shape];
@@ -494,8 +498,8 @@ function renderDecor(p, shown){
     slot.appendChild(ex);
     if(p.creditExtra){
       var c=document.createElement('div');
-      c.className='caption'; c.style.marginTop='8px';
-      c.textContent=p.creditExtra; slot.parentNode.appendChild(c);
+      c.className='caption'; c.style.margin='0';
+      c.textContent=p.creditExtra; slot.appendChild(c);
     }
     return;
   }
