@@ -731,13 +731,40 @@ function audioCtx(){
     return actx;
   }catch(e){ return null }
 }
+/* Гонг из файла. Синтезированный звук остаётся запасным:
+   сработает, если файл не найдётся или браузер откажется его играть. */
+var GONG_FILE='audio/gong.m4a', GONG_VOLUME=1.0, gong=null;
+
+function primeGong(){                 // «разогрев» на клике: беззвучно ткнуть play,
+  try{                                // чтобы браузер разрешил звук через минуту
+    if(!gong){ gong=new Audio(GONG_FILE); gong.preload='auto' }
+    gong.muted=true;
+    var p=gong.play();
+    var back=function(){ try{ gong.pause(); gong.currentTime=0 }catch(e){} gong.muted=false };
+    if(p && p.then) p.then(back).catch(function(){ gong.muted=false });
+    else back();
+  }catch(e){}
+}
+
 function ding(){
+  if(gong){
+    try{
+      gong.currentTime=0; gong.muted=false; gong.volume=GONG_VOLUME;
+      var p=gong.play();
+      if(p && p.catch) p.catch(dingSynth);
+      return;
+    }catch(e){}
+  }
+  dingSynth();
+}
+
+function dingSynth(){
   var ac=audioCtx(); if(!ac) return;
   function play(){
     var t0=ac.currentTime+0.03;
     [880,1174.7].forEach(function(f,i){
       var t=t0+i*0.17;
-      [[f,0.8],[f*2,0.3]].forEach(function(pair){      // обертон делает звук звонче
+      [[f,0.5],[f*2,0.16]].forEach(function(pair){      // обертон делает звук звонче
         var o=ac.createOscillator(), g=ac.createGain();
         o.type='sine'; o.frequency.value=pair[0];
         o.connect(g); g.connect(ac.destination);
@@ -767,9 +794,9 @@ function tick(){
   paintTimer();
 }
 function stopTimer(){ clearInterval(tTimer); tTimer=null; tRun=false }
-function startTimer(){ audioCtx(); stopTimer(); tLeft=QSEC; tRun=true; tTimer=setInterval(tick,1000); paintTimer() }
+function startTimer(){ audioCtx(); primeGong(); stopTimer(); tLeft=QSEC; tRun=true; tTimer=setInterval(tick,1000); paintTimer() }
 function toggleTimer(){
-  audioCtx();                       // разблокируем звук прямо на клике
+  audioCtx(); primeGong();          // разблокируем звук прямо на клике
   if(tLeft===0){ startTimer(); return }
   if(tRun) stopTimer(); else { tRun=true; tTimer=setInterval(tick,1000) }
   paintTimer();
