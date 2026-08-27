@@ -718,20 +718,38 @@ function stopAudio(){
 /* ---------- таймер раунда ---------- */
 var QSEC=60, tTimer=null, tLeft=QSEC, tRun=false;
 
-function ding(){                       // звук синтезируется, файл не нужен
+/* Контекст создаётся один раз по клику «старт» и живёт в глобальной
+   переменной. Если создавать его внутри ding(), браузер вернёт
+   приостановленный контекст: звонок звучит не в ответ на действие человека. */
+var actx=null;
+function audioCtx(){
   try{
-    var AC=window.AudioContext||window.webkitAudioContext, ac=new AC();
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return null;
+    if(!actx) actx=new AC();
+    if(actx.state==='suspended') actx.resume();
+    return actx;
+  }catch(e){ return null }
+}
+function ding(){
+  var ac=audioCtx(); if(!ac) return;
+  function play(){
+    var t0=ac.currentTime+0.03;
     [880,1174.7].forEach(function(f,i){
-      var o=ac.createOscillator(), g=ac.createGain();
-      o.type='sine'; o.frequency.value=f;
-      o.connect(g); g.connect(ac.destination);
-      var t=ac.currentTime+i*0.16;
-      g.gain.setValueAtTime(0.0001,t);
-      g.gain.exponentialRampToValueAtTime(0.4,t+0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001,t+1.1);
-      o.start(t); o.stop(t+1.15);
+      var t=t0+i*0.17;
+      [[f,0.8],[f*2,0.3]].forEach(function(pair){      // обертон делает звук звонче
+        var o=ac.createOscillator(), g=ac.createGain();
+        o.type='sine'; o.frequency.value=pair[0];
+        o.connect(g); g.connect(ac.destination);
+        g.gain.setValueAtTime(0.0001,t);
+        g.gain.exponentialRampToValueAtTime(pair[1],t+0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+1.3);
+        o.start(t); o.stop(t+1.35);
+      });
     });
-  }catch(e){}
+  }
+  if(ac.state==='suspended') ac.resume().then(play).catch(function(){});
+  else play();
 }
 function paintTimer(){
   $('#timerNum').textContent=Math.floor(tLeft/60)+':'+('0'+(tLeft%60)).slice(-2);
@@ -749,8 +767,9 @@ function tick(){
   paintTimer();
 }
 function stopTimer(){ clearInterval(tTimer); tTimer=null; tRun=false }
-function startTimer(){ stopTimer(); tLeft=QSEC; tRun=true; tTimer=setInterval(tick,1000); paintTimer() }
+function startTimer(){ audioCtx(); stopTimer(); tLeft=QSEC; tRun=true; tTimer=setInterval(tick,1000); paintTimer() }
 function toggleTimer(){
+  audioCtx();                       // разблокируем звук прямо на клике
   if(tLeft===0){ startTimer(); return }
   if(tRun) stopTimer(); else { tRun=true; tTimer=setInterval(tick,1000) }
   paintTimer();
