@@ -58,6 +58,7 @@ a{color:var(--green)}
 .timerNum{font-family:var(--display);font-weight:800;font-size:26px;letter-spacing:-.02em;min-width:2.5em}
 .timerBar{flex:1;height:8px;border-radius:4px;background:rgba(21,56,37,.15);overflow:hidden;max-width:200px}
 .timerFill{display:block;height:100%;width:100%;background:var(--green);transition:width 1s linear}
+.timer.idle .timerFill{background:rgba(21,56,37,.3)}
 .timer.low .timerNum{color:var(--coral)}
 .timer.low .timerFill{background:var(--coral)}
 .timerBtn{font-family:var(--display);font-weight:700;font-size:13px;text-transform:lowercase;
@@ -587,7 +588,7 @@ function renderQ(){
   else { $('#askBlock').style.display=''; $('#reveal').classList.remove('on') }
   renderTeams();
   if(st.shown){ stopTimer(); $('#timer').style.display='none' }
-  else { $('#timer').style.display=''; startTimer() }
+  else { $('#timer').style.display=''; resetTimer() }   // ждём нажатия «старт»
   if($('#tuner').classList.contains('on')) syncTuner();
 }
 
@@ -735,9 +736,13 @@ function ding(){                       // звук синтезируется, �
 function paintTimer(){
   $('#timerNum').textContent=Math.floor(tLeft/60)+':'+('0'+(tLeft%60)).slice(-2);
   $('#timerFill').style.width=(100*tLeft/QSEC)+'%';
-  $('#timer').classList.toggle('low', tLeft<=10);
-  $('#timerBtn').textContent = tLeft===0 ? 'заново' : (tRun ? 'пауза' : 'продолжить');
+  $('#timer').classList.toggle('low', tLeft<=10 && tLeft>0);
+  $('#timer').classList.toggle('idle', !tRun && tLeft===QSEC);
+  $('#timerBtn').textContent = tRun ? 'пауза'
+                             : tLeft===0    ? 'заново'
+                             : tLeft===QSEC ? 'старт' : 'продолжить';
 }
+function resetTimer(){ stopTimer(); tLeft=QSEC; paintTimer() }
 function tick(){
   tLeft--;
   if(tLeft<=0){ tLeft=0; stopTimer(); paintTimer(); ding(); return }
